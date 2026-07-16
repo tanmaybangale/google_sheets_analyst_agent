@@ -9,6 +9,8 @@ This production-grade agent uses **Gemini 2.5 Flash** and **DuckDB** to perform 
 * **Atomic Data Chain**: Forced "Download → Query" flow in `prompts.py` ensures data is analyzed before serverless instances reset.
 * **SQL Robustness**: Uses `ILIKE` with wildcard gap-mapping to handle messy human-entered text in spreadsheets.
 * **In-Memory Processing**: Leverages DuckDB for lightning-fast analysis of large CSVs and Excel files directly in RAM.
+* **Targeted Tab Downloads (GID)**: Extracts specific Google Sheet GIDs directly from browser URLs to download and analyze only the requested tab, bypassing time-outs and size limits on large multi-tab spreadsheets.
+* **Large Sheet Error Resilience**: Intercepts size limit or download limit errors on large spreadsheets and instructs the user to provide a specific tab URL.
 
 ---
 
@@ -144,6 +146,8 @@ You will see a new agent is added and Enabled.
 3. You will land onto your agent's chat window. 
 4. Provide the Google Drive File ID or Google Sheet Link to the agent and ask your question (e.g., "Analyze the data in file <ID>").
 5. The agent will process the data and provide insights. If charts are needed for large datasets, it will use ADK artifacts.
+
+👉 **Large Spreadsheet Optimization**: If your Google Sheet has multiple large tabs (>5 tabs or massive datasets), standard downloads may fail due to size limits. Simply open the **specific tab** you want to analyze in your browser and provide that specific link (which contains `#gid=...`). The agent will download only that single tab, which is fast and lightweight.
 
 ---
 

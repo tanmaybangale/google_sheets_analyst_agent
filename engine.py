@@ -308,9 +308,15 @@ class SheetDataEngine:
             match = re.search(r"/(?:d|folders)/([a-zA-Z0-9_-]+)", url_or_id)
             file_id = match.group(1) if match else url_or_id
             
+            # Check if a specific tab (GID) is requested in the URL
+            gid_match = re.search(r"[?#&]gid=([0-9]+)", url_or_id)
+            target_gid = gid_match.group(1) if gid_match else None
+            
             # SANITIZATION: Replace hyphens and special chars with underscores for SQL compliance
             safe_file_id = re.sub(r'[^a-zA-Z0-9]', '_', file_id)
             
+            mime = None
+            original_name = 'Unknown'
             try:
                 meta = drive_service.files().get(fileId=file_id, fields='name, mimeType, resourceKey', supportsAllDrives=True).execute()
                 mime = meta.get('mimeType')
@@ -346,10 +352,21 @@ class SheetDataEngine:
                         
                         if res.status_code == 200:
                             sheets_data = res.json().get('sheets', [])
+                            
+                            has_target_gid = False
+                            if target_gid is not None:
+                                for sheet in sheets_data:
+                                    if str(sheet.get('properties', {}).get('sheetId')) == str(target_gid):
+                                        has_target_gid = True
+                                        break
+                                        
                             for sheet in sheets_data:
                                 props = sheet.get('properties', {})
                                 sheet_id = props.get('sheetId')
                                 sheet_title = props.get('title', 'Sheet')
+                                
+                                if has_target_gid and str(sheet_id) != str(target_gid):
+                                    continue
                                 
                                 logger.info(f"[CSV Stream] Requesting raw CSV for tab: '{sheet_title}' (GID: {sheet_id})...")
                                 tab_start = time.perf_counter()
@@ -460,7 +477,16 @@ class SheetDataEngine:
                 
             except Exception as e:
                 logger.error(f"Failed to process {file_id}: {e}")
-                return f"Error processing file {file_id}: {str(e)}"
+                err_msg = str(e)
+                if mime == 'application/vnd.google-apps.spreadsheet' and not target_gid:
+                    err_msg_lower = err_msg.lower()
+                    if any(indicator in err_msg_lower for indicator in ["limit", "size", "timeout", "large", "403", "400"]):
+                        return (
+                            f"Error processing file '{original_name}' (ID: {file_id}): The file is too large to download all tabs at once.\n\n"
+                            "👉 **Tip**: Please open the **specific tab** you want to analyze in your browser, "
+                            "copy the URL from your address bar (which should end with `#gid=...`), and provide that link to the agent."
+                        )
+                return f"Error processing file {file_id}: {err_msg}"
 
         pipe_elapsed = time.perf_counter() - pipe_start
         logger.info(f"[TIMER] Total download_and_extract pipeline for {len(ids)} file(s) completed in {pipe_elapsed:.3f}s")
