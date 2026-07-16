@@ -156,21 +156,13 @@ You will see a new agent is added and Enabled.
 Once your agent is setup, here is an example of a simple query you can run using Google's public **Class Data** sample spreadsheet:
 
 ### 1. Example User Prompt
-> "Analyze the Google Sheet at `https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n/edit#gid=0` and count the number of students in each Major department. Plot a bar chart of the results."
-
-### 2. Autonomous Agent Execution (Behind the Scenes)
-1. **Targeted Tab Download**: Since the URL contains `#gid=0`, the agent only downloads the specific tab (`Class Data`), streaming it directly into the memory-capped DuckDB engine as `file_1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n_Class_Data`.
-2. **SQL Translation & Execution**: The agent automatically translates your natural language question into SQL and executes it on DuckDB:
-   ```sql
-   SELECT Major, COUNT(*) AS StudentCount 
-   FROM file_1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n_Class_Data 
-   GROUP BY Major 
-   ORDER BY StudentCount DESC
-   ```
-3. **Data Visualization**: The query succeeds. The agent passes the result to the Python Code Executor to generate and save a bar chart showing the count of students by major as a PNG artifact.
+> " https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0#gid=0 
+   count the number of students in each Major department. Plot a bar chart of the results"
 
 ### 3. Agent Response
-The agent responds with a markdown table summarizing the count of students per major department, along with the rendered bar chart visual.
+The agent responds with a summary of the student counts per major department and embeds the generated bar chart:
+
+![Agent Response Chat](image.png)
 
 
 
