@@ -153,32 +153,25 @@ You will see a new agent is added and Enabled.
 
 ## 💡 Example Usage & Chat Flow
 
-Once your agent is setup, here is a real-world example of how to interact with it and how it processes queries:
+Once your agent is setup, here is an example of a simple query you can run using Google's public **Class Data** sample spreadsheet:
 
 ### 1. Example User Prompt
-> "Hey! Please analyze my restaurant orders spreadsheet at `https://docs.google.com/spreadsheets/d/1pWj99zO9_cgzr_VEkLDAKZe2SI1d4jhtFn5THYs4yjY/edit#gid=0`. 
-> Find the top 10 restaurants by total order volume and plot a bar chart."
+> "Analyze the Google Sheet at `https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n/edit#gid=0` and count the number of students in each Major department. Plot a bar chart of the results."
 
 ### 2. Autonomous Agent Execution (Behind the Scenes)
-1. **Targeted Tab Download**: Since the URL contains `#gid=0`, the agent only downloads the specific tab (`Sheet1`), streaming it directly into the memory-capped DuckDB engine as `file_1pWj99zO9_cgzr_VEkLDAKZe2SI1d4jhtFn5THYs4yjY_Sheet1`.
-2. **First Query Generation**: The agent translates the request into SQL and executes it:
+1. **Targeted Tab Download**: Since the URL contains `#gid=0`, the agent only downloads the specific tab (`Class Data`), streaming it directly into the memory-capped DuckDB engine as `file_1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n_Class_Data`.
+2. **SQL Translation & Execution**: The agent automatically translates your natural language question into SQL and executes it on DuckDB:
    ```sql
-   SELECT RestaurantName, SUM(OrderValue) AS TotalOrderVolume 
-   FROM file_1pWj99zO9_cgzr_VEkLDAKZe2SI1d4jhtFn5THYs4yjY_Sheet1 
-   GROUP BY RestaurantName 
-   ORDER BY TotalOrderVolume DESC LIMIT 10
+   SELECT Major, COUNT(*) AS StudentCount 
+   FROM file_1BxiMVs0XRA5nFMdKv1a6cw10EMQ86M3n_Class_Data 
+   GROUP BY Major 
+   ORDER BY StudentCount DESC
    ```
-3. **Self-Healing (Automatic Cast Correction)**: The query fails because columns in the raw CSV are imported as text (`VARCHAR`) and `SUM` expects numbers. The agent intercepts the DuckDB binder error and immediately self-corrects:
-   ```sql
-   SELECT RestaurantName, SUM(CAST(OrderValue AS DOUBLE)) AS TotalOrderVolume 
-   FROM file_1pWj99zO9_cgzr_VEkLDAKZe2SI1d4jhtFn5THYs4yjY_Sheet1 
-   GROUP BY RestaurantName 
-   ORDER BY TotalOrderVolume DESC LIMIT 10
-   ```
-4. **Data Visualization**: The query succeeds. The agent passes the result to the Python Code Executor to format, style, and save the chart as an image artifact (e.g., `20260716_153539.png`).
+3. **Data Visualization**: The query succeeds. The agent passes the result to the Python Code Executor to generate and save a bar chart showing the count of students by major as a PNG artifact.
 
 ### 3. Agent Response
-The agent responds with a formatted markdown summary table of the top 10 restaurants, along with an embedded professional bar chart visual showing the total order volume.
+The agent responds with a markdown table summarizing the count of students per major department, along with the rendered bar chart visual.
+
 
 
 
