@@ -55,14 +55,15 @@ def sheet_nl2sql(natural_language_question: str, schema_info: str) -> str:
     3. Immediately call `execute_sql_on_file` with your SQL.
     """
 
-def execute_sql_on_file(sql_query: str, file_paths: str) -> str:
+def execute_sql_on_file(sql_query: str, file_paths: str, save_as_csv: bool = True) -> str:
     """
     Executes DuckDB SQL across the downloaded files.
+    Set save_as_csv=False for intermediate/exploratory queries so only the final deliverable emits a CSV artifact.
     """
-    logger.info("--- Tool Called: execute_sql_on_file ---")
+    logger.info(f"--- Tool Called: execute_sql_on_file (save_as_csv={save_as_csv}) ---")
     summary, df = data_engine.execute_sql(sql_query)
     
-    if df is not None:
+    if df is not None and save_as_csv:
         import tempfile
         temp_file = os.path.join(tempfile.gettempdir(), "last_query_result.csv")
         df.to_csv(temp_file, index=False)
@@ -86,9 +87,11 @@ def list_drive_folder(folder_url: str, tool_context: ToolContext) -> str:
     
     try:
         results = drive_service.files().list(
-            q=f"'{folder_id}' in parents and trashed = false", 
-            fields="files(id, name, mimeType)", 
-            pageSize=50
+            q=f"'{folder_id}' in parents and trashed = false",
+            fields="files(id, name, mimeType)",
+            pageSize=50,
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
         ).execute()
         
         files = results.get('files', [])

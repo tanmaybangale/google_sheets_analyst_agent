@@ -5,12 +5,14 @@ This production-grade agent uses **Gemini Helium** and **DuckDB** to perform hig
 ---
 
 ## 🛡️ Key Features
+* **Gemini Helium (`MEDIUM` Thinking) + ADK 2.x**: Powered by `gemini-helium` routed via Vertex AI's `global` endpoint for fast, high-accuracy multi-step SQL reasoning and Python charting.
+* **Rich Schema + Sample-Row Ingestion**: Automatically appends DuckDB column data types, row counts, and 3 compact sample rows to the full `mega_schema` during download—eliminating extra exploration turns and first-shot SQL type-cast retries.
+* **Multi-Statement DuckDB SQL & Single-CSV Artifact Control**: Supports `save_as_csv=False` on intermediate staging queries so complex multi-step SOP workflows run in 2–3 turns and emit strictly one clean CSV deliverable.
+* **Shared Drive & End-User OAuth 2.0**: Supports both My Drive and Google Shared Drives (`supportsAllDrives=True`) using per-user OAuth 2.0 tokens passed securely from Gemini Enterprise.
 * **Artifact-Based Data Passing**: Uses ADK artifacts to securely pass large datasets to the code execution agent for charting.
-* **Atomic Data Chain**: Forced "Download → Query" flow in `prompts.py` ensures data is analyzed before serverless instances reset.
-* **SQL Robustness**: Uses `ILIKE` with wildcard gap-mapping to handle messy human-entered text in spreadsheets.
-* **In-Memory Processing**: Leverages DuckDB for lightning-fast analysis of large CSVs and Excel files directly in RAM.
+* **In-Memory High-Speed Parsing**: Leverages Rust `python-calamine` + DuckDB for sub-second parsing and SQL execution on large CSVs and Excel files directly in RAM.
 * **Targeted Tab Downloads (GID)**: Extracts specific Google Sheet GIDs directly from browser URLs to download and analyze only the requested tab, bypassing time-outs and size limits on large multi-tab spreadsheets.
-* **Large Sheet Error Resilience**: Intercepts size limit or download limit errors on large spreadsheets and instructs the user to provide a specific tab URL.
+* **One-Command Customer Deployment (`deploy.sh`)**: Enables APIs, configures IAM, pre-flights `gemini-helium`, deploys to Vertex AI Agent Engine, and auto-registers into an existing Gemini Enterprise app.
 
 ---
 

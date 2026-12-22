@@ -297,7 +297,7 @@ class SheetDataEngine:
                             table_suffix = f"_t{t_idx}" if len(tables) > 1 else ""
                             view_name = f"file_{safe_file_id}_{safe_sheet}{table_suffix}"
                             self._register_and_persist(view_name, table_df)
-                            mega_schema += f"- Table: `{view_name}` | Columns: {', '.join(list(table_df.columns)[:50])}\n"
+                            mega_schema += self._format_table_schema(view_name, list(table_df.columns))
                     mega_schema += "\n"
                     continue
                 else:
@@ -398,7 +398,7 @@ class SheetDataEngine:
                                                 view_name = f"file_{safe_file_id}_{safe_sheet}"
                                                 table_infos = self._register_and_persist_csv(view_name, tab_raw_path)
                                                 for vname, cols in table_infos:
-                                                    mega_schema += f"- Table: `{vname}` | Columns: {', '.join(cols[:50])}\n"
+                                                    mega_schema += self._format_table_schema(vname, cols)
                                                 logger.info(f"[CSV Stream Cleanup] Removing temporary CSV file: {tab_raw_path}")
                                                 os.remove(tab_raw_path)
                                             else:
@@ -441,7 +441,7 @@ class SheetDataEngine:
                     view_name = f"file_{safe_file_id}_Sheet1"
                     table_infos = self._register_and_persist_csv(view_name, raw_path)
                     for vname, cols in table_infos:
-                        mega_schema += f"- Table: `{vname}` | Columns: {', '.join(cols[:50])}\n"
+                        mega_schema += self._format_table_schema(vname, cols)
                     
                 else: # Excel
                     try:
@@ -468,7 +468,7 @@ class SheetDataEngine:
                             table_suffix = f"_t{t_idx}" if len(tables) > 1 else ""
                             view_name = f"file_{safe_file_id}_{safe_sheet}{table_suffix}"
                             self._register_and_persist(view_name, table_df)
-                            mega_schema += f"- Table: `{view_name}` | Columns: {', '.join(list(table_df.columns)[:50])}\n"
+                            mega_schema += self._format_table_schema(view_name, list(table_df.columns))
                     split_elapsed = time.perf_counter() - split_start
                     logger.info(f"[TIMER] Table splitting and registration completed in {split_elapsed:.3f}s")
 
@@ -491,6 +491,36 @@ class SheetDataEngine:
         pipe_elapsed = time.perf_counter() - pipe_start
         logger.info(f"[TIMER] Total download_and_extract pipeline for {len(ids)} file(s) completed in {pipe_elapsed:.3f}s")
         return f"Files ready for analysis.\n\n{mega_schema}"
+
+    def _format_table_schema(self, view_name: str, fallback_cols: List[str], sample_rows: int = 3) -> str:
+        """Formats full column schema with DuckDB types, row count, and compact sample rows."""
+        try:
+            desc_rows = self.con.execute(f"DESCRIBE {view_name}").fetchall()
+            typed_cols = [f"{r[0]} ({r[1]})" for r in desc_rows[:50]]
+            row_count = self.con.execute(f"SELECT COUNT(*) FROM {view_name}").fetchone()[0]
+            out = f"- Table: `{view_name}` ({row_count} rows) | Columns: {', '.join(typed_cols)}\n"
+
+            if row_count > 0 and sample_rows > 0:
+                sample_df = self.con.execute(f"SELECT * FROM {view_name} LIMIT {sample_rows}").df()
+                if not sample_df.empty:
+                    out += "  Sample rows (format/type inspection only — always query full table):\n"
+                    cols_to_show = list(sample_df.columns)[:20]
+                    for idx, (_, row) in enumerate(sample_df.iterrows(), 1):
+                        parts = []
+                        for col in cols_to_show:
+                            val = row[col]
+                            if pd.isna(val) or str(val).strip() == "":
+                                continue
+                            s = str(val).replace("\n", " ").strip()
+                            if len(s) > 120:
+                                s = s[:117] + "..."
+                            parts.append(f'{col}="{s}"')
+                        if parts:
+                            out += f"    {idx}. {' | '.join(parts)}\n"
+            return out
+        except Exception as e:
+            logger.warning(f"Falling back to basic schema for {view_name}: {e}")
+            return f"- Table: `{view_name}` | Columns: {', '.join(fallback_cols[:50])}\n"
 
     def execute_sql(self, sql_query: str) -> Tuple[str, Optional[pd.DataFrame]]:
         """Executes DuckDB SQL and returns results summary and optional DataFrame."""

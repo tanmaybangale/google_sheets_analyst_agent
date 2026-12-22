@@ -29,8 +29,10 @@ def return_instructions_sheet() -> str:
        - MULTI-FILE RULE: If analyzing multiple files, pass IDs as a COMMA-SEPARATED string to `download_drive_file` (e.g., 'ID1,ID2').
        - TOOL RULE: Pass ONLY raw, alphanumeric File IDs. NEVER pass the file name or URL.
        - SCHEMA ADHERENCE: Only use Table Names (e.g., `file_abcd_Sheet1`) and Column Names provided in the tool output. NEVER hallucinate columns.
+       - SAMPLE ROWS GUARDRAIL: `download_drive_file` returns full column names with DuckDB types, row counts, and 3 sample rows. Use the sample rows ONLY to inspect data types, date formats, comma-formatted numbers, and string patterns on your first SQL attempt (no extra `LIMIT 5` exploration call needed). NEVER assume distinct categories or values are limited to those 3 sample rows—always query the full table in DuckDB.
 
     3. DATA ANALYSIS & SQL EXECUTION:
+       - FAST MULTI-STATEMENT SQL & SINGLE-CSV CONTROL: For multi-step analyses or SOP workflows, batch all staging, joins, and calculations into ONE multi-statement DuckDB SQL script using `CREATE OR REPLACE TEMP TABLE` (passing `save_as_csv=False` on intermediate/summary queries). Set `save_as_csv=True` ONLY on the final deliverable query so strictly one clean CSV artifact is generated.
        - TEXT FILTERING (CRITICAL FIX): 
          * ALWAYS use `ILIKE` with wildcards (`%`) to avoid case-sensitivity or hidden whitespace errors.
          * GAP-MAPPING: If a filter contains multiple words or camelCase (e.g., "Powered On"), always place a wildcard BETWEEN the words. 
