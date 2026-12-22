@@ -53,6 +53,31 @@ Before deploying, follow these navigation steps in the [Google Cloud Console](ht
 
 ## 🚀 Deploying the Agent on Gemini Enterprise
 
+### ⚡ Quick One-Command Deployment (`deploy.sh`)
+If you already have a Gemini Enterprise app and an OAuth 2.0 Web Client in your GCP project, you can enable APIs, configure IAM, verify `gemini-helium`, deploy to Vertex AI Agent Engine, and register the agent into your existing Gemini Enterprise app in one step:
+
+```bash
+git clone https://github.com/tanmaybangale/google_sheets_analyst_agent.git
+cd google_sheets_analyst_agent
+
+# Authenticate gcloud and ADC once
+gcloud auth login
+gcloud auth application-default login
+
+PROJECT_ID="your-gcp-project-id" \
+REGION="us-central1" \
+GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com" \
+GOOGLE_CLIENT_SECRET="your-client-secret" \
+./deploy.sh
+```
+
+- Auto-discovers existing Gemini Enterprise apps in `GE_LOCATION` (default `global`; pass `GE_LOCATION="us"` or `GE_APP_ID="..."` to override).
+- To update an existing Agent Engine in-place without re-registering, pass `AGENT_ENGINE_ID="<id>"`.
+
+---
+
+### Manual Step-by-Step Deployment
+
 Once you are sure of the code and the output, you can get ready for the deployment. 
 
 This section provides a comprehensive walkthrough for deploying an AI agent within the Gemini
