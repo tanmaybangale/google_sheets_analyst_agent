@@ -1,6 +1,6 @@
 # 📊 Google Sheets Analyst Agent
 
-This production-grade agent uses **Gemini 2.5 Flash** and **DuckDB** to perform high-performance SQL analysis on Google Drive spreadsheets. It is optimized for the **Vertex AI Agent Engine (Reasoning Engine)** using the Google ADK framework. You can easily interact with it by integrating into Gemini Enterprise.
+This production-grade agent uses **Gemini Helium** and **DuckDB** to perform high-performance SQL analysis on Google Drive spreadsheets. It is optimized for the **Vertex AI Agent Engine (Reasoning Engine)** using the Google ADK framework. You can easily interact with it by integrating into Gemini Enterprise.
 
 ---
 

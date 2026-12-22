@@ -1,8 +1,8 @@
-google-adk==1.26.0
+google-adk[gcp]>=2.13.0
 google-api-python-client
 google-auth
 google-cloud-storage
-google-genai
+google-genai>=2.34.0
 duckdb
 pandas
 openpyxl

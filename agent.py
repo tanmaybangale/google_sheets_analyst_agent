@@ -9,6 +9,11 @@ Capabilities:
 
 import logging
 import os
+
+# Gemini Helium is served from the 'global' (or 'us') endpoint on Vertex AI.
+os.environ["GOOGLE_CLOUD_LOCATION"] = "global"
+os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
+
 from google.adk.agents import Agent
 from google.adk.tools import AgentTool
 from google.adk.code_executors import BuiltInCodeExecutor
@@ -62,6 +67,10 @@ async def save_last_query_result_as_artifact(callback_context: CallbackContext, 
         except Exception as e:
             logger.error(f"Failed to save artifact: {e}")
 
+HELIUM_MEDIUM_CONFIG = types.GenerateContentConfig(
+    thinking_config=types.ThinkingConfig(thinking_level="MEDIUM")
+)
+
 def code_executor_agent():
     instruction = (
         "You are a Python Data Science and Visualization Expert. Your goal is to transform "
@@ -84,7 +93,8 @@ def code_executor_agent():
  
     return Agent(
         name='code_exec_agent',
-        model="gemini-2.5-flash",
+        model="gemini-helium",
+        generate_content_config=HELIUM_MEDIUM_CONFIG,
         description="Data Visualization and Analysis Expert. Delegate to this agent for generating charts, plots, and complex Python calculations.",
         code_executor=BuiltInCodeExecutor(),
         instruction=instruction
@@ -95,7 +105,8 @@ code_exec_tool = AgentTool(code_executor_agent())
 # Add tools to the Agent directly
 root_agent = Agent(
     name="SheetDataScienceAgent",
-    model="gemini-2.5-flash", 
+    model="gemini-helium",
+    generate_content_config=HELIUM_MEDIUM_CONFIG,
     description="An enterprise agent that analyzes and transforms Google Drive spreadsheet data (Excel/CSV) using DuckDB SQL.",
     instruction=return_instructions_sheet(),
     tools=[
